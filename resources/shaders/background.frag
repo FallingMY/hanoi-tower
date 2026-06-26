@@ -89,12 +89,12 @@ float fbm(vec2 p, int octaves) {
 
 vec3 palette(float t, int set) {
     vec3 c1, c2, c3, c4;
-
     if (set == 0) {
-        c1 = vec3(0.102, 0.102, 0.180);
-        c2 = vec3(0.086, 0.129, 0.243);
-        c3 = vec3(0.059, 0.204, 0.376);
-        c4 = vec3(0.914, 0.271, 0.376);
+        // Balatro-style: dark blue → red → yellow
+        c1 = vec3(0.102, 0.165, 0.424);  // #1a2a6c
+        c2 = vec3(0.698, 0.122, 0.122);  // #b21f1f
+        c3 = vec3(0.992, 0.733, 0.176);  // #fdbb2d
+        c4 = c3;
     } else if (set == 1) {
         c1 = vec3(0.039, 0.086, 0.157);
         c2 = vec3(0.051, 0.169, 0.271);
@@ -118,7 +118,11 @@ vec3 palette(float t, int set) {
 void main() {
     vec2 uv = floor(vUv * uResolution / uPixelScale) * uPixelScale / uResolution;
 
-    float displ = fbm(uv * 1.5, 4) * 0.15;
+    // Turbulent displacement — 2D vector field for organic swirl
+    vec2 displ = vec2(
+        fbm(uv * 1.5 + vec2(0.0, 0.0), 4),
+        fbm(uv * 1.5 + vec2(100.0, 100.0), 4)
+    ) * 0.35;
     vec2 distorted = uv + displ;
 
     float n = fbm(distorted * 2.0, 5);
