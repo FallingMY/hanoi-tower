@@ -1,0 +1,9 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+    <qresource prefix="/">
+        <file>fonts/ark-pixel-12px-proportional-zh_cn.ttf</file>
+        <file>fonts/ark-pixel-12px-proportional-latin.ttf</file>
+        <file>shaders/background.vert</file>
+        <file>shaders/background.frag</file>
+    </qresource>
+</RCC>
