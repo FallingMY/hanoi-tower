@@ -42,23 +42,29 @@ void TowerWidget::setDiskCount(int count)
 void TowerWidget::setSelectedPeg(int peg)
 {
     m_selectedPeg = peg;
-    m_targetPeg = -1;
+    m_targetPeg = peg;
     m_showArrow = false;
     update();
 }
 
 void TowerWidget::setTargetPeg(int peg)
 {
+    if (peg < 0 || peg > 2)
+        return;
+
     m_targetPeg = peg;
     if (m_selectedPeg >= 0 && m_selectedPeg != peg)
         showArrow(m_selectedPeg, peg, true);
+    else
+        m_showArrow = false;
     update();
 }
 
 void TowerWidget::clearSelection()
 {
     m_selectedPeg = -1;
-    m_targetPeg = -1;
+    if (m_targetPeg < 0)
+        m_targetPeg = 0;
     m_showArrow = false;
     update();
 }
@@ -79,7 +85,7 @@ void TowerWidget::animateMove(int from, int to, std::function<void()> onComplete
             m_pegs[from].pop_back();
         }
         m_selectedPeg = -1;
-        m_targetPeg = -1;
+        m_targetPeg = to;
         m_showArrow = false;
         update();
         if (onComplete)
@@ -196,6 +202,14 @@ void TowerWidget::drawPeg(QPainter &p, const PegVisual &pv)
 
     p.setPen(QPen(QColor("#8D99AE"), pegW, Qt::SolidLine, Qt::RoundCap));
     p.drawLine(QLineF(pv.topCenter, pv.baseCenter));
+
+    if (m_targetPeg >= 0 && pv.pegIndex == m_targetPeg) {
+        QPen highlightPen(QColor("#3A86FF"), qMax(2.0, w * kPegWidth * 2), Qt::SolidLine, Qt::RoundCap);
+        p.setPen(highlightPen);
+        double ringSize = w * 0.04;
+        p.drawEllipse(pv.topCenter, ringSize, ringSize);
+        p.setPen(QPen(QColor("#8D99AE"), pegW, Qt::SolidLine, Qt::RoundCap));
+    }
 }
 
 void TowerWidget::drawDisks(QPainter &p, const PegVisual &pv,
@@ -210,7 +224,7 @@ void TowerWidget::drawDisks(QPainter &p, const PegVisual &pv,
         int diskSize = disks[i];
         double diskW = (kMinDiskWidth + diskSize * kDiskWidthStep) * w;
 
-        double y = baseY - (disks.size() - i) * diskH;
+        double y = baseY - i * diskH;
 
         // Lift the top disk if this peg is selected
         if (pegIndex == m_selectedPeg && i == static_cast<int>(disks.size()) - 1) {
@@ -368,19 +382,21 @@ void TowerWidget::mousePressEvent(QMouseEvent *event)
 
 void TowerWidget::keyPressEvent(QKeyEvent *event)
 {
+    int current = m_targetPeg;
+    if (current < 0)
+        current = 0;
+
     switch (event->key()) {
     case Qt::Key_Left:
-        if (m_selectedPeg > 0) {
-            setTargetPeg(m_selectedPeg - 1);
-        }
+        setTargetPeg((current + 2) % 3);
+        event->accept();
         break;
     case Qt::Key_Right:
-        if (m_selectedPeg >= 0 && m_selectedPeg < 2) {
-            setTargetPeg(m_selectedPeg + 1);
-        }
+        setTargetPeg((current + 1) % 3);
+        event->accept();
         break;
     case Qt::Key_Space:
-        // Handled by GameScreen via event filter or signal
+        event->ignore();
         break;
     default:
         QWidget::keyPressEvent(event);

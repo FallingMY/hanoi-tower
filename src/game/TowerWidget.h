@@ -73,7 +73,7 @@ private:
     std::array<std::vector<int>, 3> m_pegs;
     int m_diskCount = 3;
     int m_selectedPeg = -1;
-    int m_targetPeg = -1;
+    int m_targetPeg = 0;
     bool m_showArrow = false;
     bool m_arrowValid = true;
 

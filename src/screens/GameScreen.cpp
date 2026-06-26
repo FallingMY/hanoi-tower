@@ -10,6 +10,7 @@
 #include <QGraphicsDropShadowEffect>
 #include <QPropertyAnimation>
 #include <QRandomGenerator>
+#include <QKeyEvent>
 
 // Text-style button: no border/background, like StartScreen menu
 static const char *kTextBtn = R"(
@@ -80,6 +81,7 @@ GameScreen::GameScreen(QWidget *parent)
 
     // === Tower widget ===
     m_tower = new TowerWidget(this);
+    setFocusProxy(m_tower);
 
     // === Bottom bar (transparent, text-only) ===
     auto *bottomBar = new QWidget(this);
@@ -89,7 +91,11 @@ GameScreen::GameScreen(QWidget *parent)
     bottomBar->setFixedHeight(32);
 
     m_lblStatus = new QLabel("点击柱子选择盘片", this);
-    m_lblStatus->setStyleSheet("color: #8D99AE;");
+    m_lblStatus->setStyleSheet("color: #8D99AE; font-size: 14px; padding-bottom: 8px;");
+    auto *statusShadow = new QGraphicsDropShadowEffect(m_lblStatus);
+    statusShadow->setBlurRadius(8); statusShadow->setOffset(2, 3);
+    statusShadow->setColor(QColor(0, 0, 0, 180));
+    m_lblStatus->setGraphicsEffect(statusShadow);
 
     m_btnReset = new QPushButton("重置", this);
     m_btnReset->setStyleSheet(kTextBtnSecondary);
@@ -282,8 +288,40 @@ GameScreen::GameScreen(QWidget *parent)
 }
 
 void GameScreen::startGame(HanoiEngine::Mode mode) { m_engine->setMode(mode); showModeSelect(); }
-void GameScreen::reset() { m_elapsedMs = 0; m_gameTimer->stop(); m_demoTimer->stop(); m_demoRunning = false; m_btnDemo->setText("自动演示"); m_tower->clearSelection(); m_needsConfirm = false; }
+void GameScreen::reset() { m_elapsedMs = 0; m_gameTimer->stop(); m_demoTimer->stop(); m_demoRunning = false; m_btnDemo->setText("自动演示"); m_tower->clearSelection(); m_needsConfirm = false; m_moveReady = false; }
 void GameScreen::onPegClicked(int peg) { if (m_engine->state() != HanoiEngine::State::Playing || m_pauseOverlay->isVisible()) return; handleMove(peg, -1); }
+
+void GameScreen::keyPressEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Space) {
+        if (m_engine->state() == HanoiEngine::State::Playing && !m_pauseOverlay->isVisible()) {
+            int target = m_tower->targetPeg();
+            if (target < 0)
+                target = 0;
+
+            if (m_needsConfirm && m_tower->selectedPeg() >= 0) {
+                // Same peg → cancel
+                if (target == m_tower->selectedPeg()) {
+                    m_needsConfirm = false;
+                    m_moveReady = false;
+                    m_tower->clearSelection();
+                } else if (!m_moveReady) {
+                    // First Space on target → show arrow
+                    handleMove(m_tower->selectedPeg(), target);
+                } else {
+                    // Second Space → execute move
+                    handleMove(m_tower->selectedPeg(), target);
+                }
+            } else if (!m_needsConfirm && !m_engine->peg(target).empty()) {
+                handleMove(target, -1);
+            }
+        }
+        event->accept();
+        return;
+    }
+
+    QWidget::keyPressEvent(event);
+}
 
 void GameScreen::onStateChanged(HanoiEngine::State state)
 {
@@ -291,6 +329,11 @@ void GameScreen::onStateChanged(HanoiEngine::State state)
         m_gameTimer->stop(); m_demoTimer->stop(); m_demoRunning = false;
         m_lblStatus->setStyleSheet("color: #06D6A0;");
         m_lblStatus->setText("🎉 恭喜通关！");
+
+        // 演示模式不计入排行榜
+        if (m_engine->mode() == HanoiEngine::Mode::Demo)
+            return;
+
         int score = ScoreCalculator::calculate(m_engine->diskCount(), m_engine->moves(), m_engine->elapsedMs(),
             m_engine->mode() == HanoiEngine::Mode::Challenge ? "challenge" : "free");
         QString modeStr = (m_engine->mode() == HanoiEngine::Mode::Challenge) ? "challenge" : "free";
@@ -348,19 +391,53 @@ void GameScreen::startPlaying()
 
 void GameScreen::handleMove(int from, int to)
 {
-    Q_UNUSED(to)
+    const int target = (to >= 0) ? to : from;
+    const int selectedPeg = m_tower->selectedPeg();
+
     if (m_needsConfirm) {
-        if (m_engine->tryMove(m_tower->selectedPeg(), from)) {
-            m_tower->animateMove(m_tower->selectedPeg(), from, nullptr);
-            m_tower->setPegState(0, m_engine->peg(0)); m_tower->setPegState(1, m_engine->peg(1)); m_tower->setPegState(2, m_engine->peg(2));
-            m_needsConfirm = false; m_tower->clearSelection();
+        // Click same peg → cancel selection
+        if (target == selectedPeg) {
+            m_needsConfirm = false;
+            m_moveReady = false;
+            m_tower->clearSelection();
+            m_lblStatus->setStyleSheet("color: #8D99AE;");
+            m_lblStatus->setText("已取消");
+            return;
+        }
+
+        // First click on target → show arrow preview
+        if (!m_moveReady) {
+            if (m_engine->canMove(selectedPeg, target)) {
+                m_tower->showArrow(selectedPeg, target, true);
+                m_moveReady = true;
+                m_lblStatus->setStyleSheet("color: #FFB703;");
+                m_lblStatus->setText("再次点击确认移动");
+            } else {
+                m_tower->showArrow(selectedPeg, target, false);
+                m_lblStatus->setStyleSheet("color: #D90429;");
+                m_lblStatus->setText("❌ 不能放在更小的盘片上");
+            }
+            return;
+        }
+
+        // Second click → execute move
+        if (m_engine->tryMove(selectedPeg, target)) {
+            m_tower->animateMove(selectedPeg, target, nullptr);
+            m_tower->setPegState(0, m_engine->peg(0));
+            m_tower->setPegState(1, m_engine->peg(1));
+            m_tower->setPegState(2, m_engine->peg(2));
+            m_needsConfirm = false;
+            m_moveReady = false;
+            m_tower->clearSelection();
         } else {
-            m_tower->showArrow(m_tower->selectedPeg(), from, false);
+            m_tower->showArrow(selectedPeg, target, false);
             m_lblStatus->setStyleSheet("color: #D90429;");
             m_lblStatus->setText("❌ 不能放在更小的盘片上");
         }
     } else if (!m_engine->peg(from).empty()) {
-        m_tower->setSelectedPeg(from); m_needsConfirm = true;
+        m_tower->setSelectedPeg(from);
+        m_needsConfirm = true;
+        m_moveReady = false;
         m_lblStatus->setStyleSheet("color: #FFB703;");
         m_lblStatus->setText("选择目标柱子");
     }

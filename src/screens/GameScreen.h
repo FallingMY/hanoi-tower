@@ -13,6 +13,7 @@
 #include "game/AutoSolver.h"
 
 class ConfirmButton;
+class QKeyEvent;
 
 class GameScreen : public QWidget
 {
@@ -29,6 +30,9 @@ signals:
     void exitRequested();
     void gameCompleted(int score, int disks, int moves, int timeMs, const QString &mode);
     void backToStart();
+
+protected:
+    void keyPressEvent(QKeyEvent *event) override;
 
 private slots:
     void onPegClicked(int peg);
@@ -82,6 +86,7 @@ private:
     // Selection state
     int m_keyboardSelection = 0; // 0=A, 1=B, 2=C
     bool m_needsConfirm = false; // select disk first, then target
+    bool m_moveReady = false;    // arrow shown, waiting for second click to confirm
 };
 
 #endif // GAMESCREEN_H
