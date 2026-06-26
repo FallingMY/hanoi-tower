@@ -23,7 +23,8 @@ TowerWidget::TowerWidget(QWidget *parent)
     : QWidget(parent)
 {
     setFocusPolicy(Qt::StrongFocus);
-    setMouseTracking(false);
+    setMouseTracking(true);
+    m_lastHoveredPeg = -1;
 }
 
 void TowerWidget::setPegState(int pegIndex, const std::vector<int> &disks)
@@ -206,7 +207,7 @@ void TowerWidget::drawPeg(QPainter &p, const PegVisual &pv)
     if (m_targetPeg >= 0 && pv.pegIndex == m_targetPeg) {
         QPen highlightPen(QColor("#3A86FF"), qMax(2.0, w * kPegWidth * 2), Qt::SolidLine, Qt::RoundCap);
         p.setPen(highlightPen);
-        double ringSize = w * 0.04;
+        double ringSize = w * 0.02;
         p.drawEllipse(pv.topCenter, ringSize, ringSize);
         p.setPen(QPen(QColor("#8D99AE"), pegW, Qt::SolidLine, Qt::RoundCap));
     }
@@ -378,6 +379,15 @@ void TowerWidget::mousePressEvent(QMouseEvent *event)
     int peg = pegAtPos(event->pos());
     if (peg >= 0)
         emit pegClicked(peg);
+}
+
+void TowerWidget::mouseMoveEvent(QMouseEvent *event)
+{
+    int peg = pegAtPos(event->pos());
+    if (peg != m_lastHoveredPeg) {
+        m_lastHoveredPeg = peg;
+        emit pegHovered(peg);
+    }
 }
 
 void TowerWidget::keyPressEvent(QKeyEvent *event)

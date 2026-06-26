@@ -234,12 +234,34 @@ GameScreen::GameScreen(QWidget *parent)
     m_gameTimer = new QTimer(this);
     m_gameTimer->setInterval(100);
     connect(m_gameTimer, &QTimer::timeout, this, &GameScreen::onTimerTick);
+
+    m_demoStartTimer = new QTimer(this);
+    m_demoStartTimer->setSingleShot(true);
+    connect(m_demoStartTimer, &QTimer::timeout, this, [this]() {
+        // Auto-start demo after 1s, disable player interaction
+        m_tower->setEnabled(false);
+        m_tower->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        m_btnDemo->click();
+    });
+
     m_demoTimer = new QTimer(this);
     connect(m_demoTimer, &QTimer::timeout, this, &GameScreen::onDemoStep);
 
     // === Connections ===
     connect(m_btnExit, &QPushButton::clicked, this, &GameScreen::showPauseOverlay);
     connect(m_tower, &TowerWidget::pegClicked, this, &GameScreen::onPegClicked);
+    connect(m_tower, &TowerWidget::pegHovered, this, [this](int peg) {
+        if (m_needsConfirm && peg >= 0 && peg != m_tower->selectedPeg()) {
+            // Show arrow preview on hover during selection
+            int sel = m_tower->selectedPeg();
+            if (m_engine->canMove(sel, peg))
+                m_tower->showArrow(sel, peg, true);
+            else
+                m_tower->showArrow(sel, peg, false);
+        } else if (peg < 0) {
+            m_tower->hideArrow();
+        }
+    });
     connect(m_engine.get(), &HanoiEngine::stateChanged, this, &GameScreen::onStateChanged);
     connect(m_engine.get(), &HanoiEngine::moveExecuted, this, [this](int, int) { updateHUD(); });
 
@@ -288,16 +310,48 @@ GameScreen::GameScreen(QWidget *parent)
 }
 
 void GameScreen::startGame(HanoiEngine::Mode mode) { m_engine->setMode(mode); showModeSelect(); }
-void GameScreen::reset() { m_elapsedMs = 0; m_gameTimer->stop(); m_demoTimer->stop(); m_demoRunning = false; m_btnDemo->setText("自动演示"); m_tower->clearSelection(); m_needsConfirm = false; m_moveReady = false; }
-void GameScreen::onPegClicked(int peg) { if (m_engine->state() != HanoiEngine::State::Playing || m_pauseOverlay->isVisible()) return; handleMove(peg, -1); }
+void GameScreen::reset() { m_elapsedMs = 0; m_gameTimer->stop(); m_demoStartTimer->stop(); m_demoTimer->stop(); m_demoRunning = false; m_btnDemo->setText("自动演示"); m_tower->clearSelection(); m_tower->setEnabled(true); m_tower->setAttribute(Qt::WA_TransparentForMouseEvents, false); m_needsConfirm = false; m_moveReady = false; }
+void GameScreen::onPegClicked(int peg)
+{
+    if (m_engine->state() != HanoiEngine::State::Playing || m_pauseOverlay->isVisible() || m_demoRunning)
+        return;
+
+    if (m_needsConfirm) {
+        // Mouse click after hover preview → execute move directly
+        if (peg == m_tower->selectedPeg()) {
+            // Same peg → cancel
+            m_needsConfirm = false;
+            m_tower->clearSelection();
+            m_tower->hideArrow();
+            m_lblStatus->setStyleSheet("color: #8D99AE;");
+            m_lblStatus->setText("已取消");
+        } else if (m_engine->tryMove(m_tower->selectedPeg(), peg)) {
+            m_tower->animateMove(m_tower->selectedPeg(), peg, nullptr);
+            m_tower->setPegState(0, m_engine->peg(0));
+            m_tower->setPegState(1, m_engine->peg(1));
+            m_tower->setPegState(2, m_engine->peg(2));
+            m_needsConfirm = false;
+            m_tower->hideArrow();
+            m_tower->clearSelection();
+        } else {
+            m_tower->showArrow(m_tower->selectedPeg(), peg, false);
+            m_lblStatus->setStyleSheet("color: #D90429;");
+            m_lblStatus->setText("❌ 不能放在更小的盘片上");
+        }
+    } else if (!m_engine->peg(peg).empty()) {
+        m_tower->setSelectedPeg(peg);
+        m_needsConfirm = true;
+        m_lblStatus->setStyleSheet("color: #FFB703;");
+        m_lblStatus->setText("鼠标悬浮到目标柱预览，点击移动");
+    }
+}
 
 void GameScreen::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_Space) {
-        if (m_engine->state() == HanoiEngine::State::Playing && !m_pauseOverlay->isVisible()) {
+        if (m_engine->state() == HanoiEngine::State::Playing && !m_pauseOverlay->isVisible() && !m_demoRunning) {
             int target = m_tower->targetPeg();
-            if (target < 0)
-                target = 0;
+            if (target < 0) target = 0;
 
             if (m_needsConfirm && m_tower->selectedPeg() >= 0) {
                 // Same peg → cancel
@@ -305,12 +359,21 @@ void GameScreen::keyPressEvent(QKeyEvent *event)
                     m_needsConfirm = false;
                     m_moveReady = false;
                     m_tower->clearSelection();
-                } else if (!m_moveReady) {
-                    // First Space on target → show arrow
-                    handleMove(m_tower->selectedPeg(), target);
                 } else {
-                    // Second Space → execute move
-                    handleMove(m_tower->selectedPeg(), target);
+                    // Keyboard: move in one action (no second confirm)
+                    if (m_engine->tryMove(m_tower->selectedPeg(), target)) {
+                        m_tower->animateMove(m_tower->selectedPeg(), target, nullptr);
+                        m_tower->setPegState(0, m_engine->peg(0));
+                        m_tower->setPegState(1, m_engine->peg(1));
+                        m_tower->setPegState(2, m_engine->peg(2));
+                        m_needsConfirm = false;
+                        m_moveReady = false;
+                        m_tower->clearSelection();
+                    } else {
+                        m_tower->showArrow(m_tower->selectedPeg(), target, false);
+                        m_lblStatus->setStyleSheet("color: #D90429;");
+                        m_lblStatus->setText("❌ 不能放在更小的盘片上");
+                    }
                 }
             } else if (!m_needsConfirm && !m_engine->peg(target).empty()) {
                 handleMove(target, -1);
@@ -319,7 +382,6 @@ void GameScreen::keyPressEvent(QKeyEvent *event)
         event->accept();
         return;
     }
-
     QWidget::keyPressEvent(event);
 }
 
@@ -384,9 +446,22 @@ void GameScreen::startPlaying()
     case HanoiEngine::Mode::Demo: modeText = "演示模式"; break;
     }
     m_lblMode->setText(modeText);
-    m_lblStatus->setStyleSheet("color: #8D99AE;");
-    m_lblStatus->setText("点击柱子选择盘片");
-    m_tower->setFocus(); m_needsConfirm = false; updateHUD();
+
+    if (m_engine->mode() == HanoiEngine::Mode::Demo) {
+        m_lblStatus->setStyleSheet("color: #FFB703;");
+        m_lblStatus->setText("演示即将开始...");
+        m_tower->setEnabled(false);
+        m_tower->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        m_demoStartTimer->start(1000);
+    } else {
+        m_tower->setEnabled(true);
+        m_tower->setAttribute(Qt::WA_TransparentForMouseEvents, false);
+        m_lblStatus->setStyleSheet("color: #8D99AE;");
+        m_lblStatus->setText("点击柱子选择盘片");
+        m_tower->setFocus();
+    }
+
+    m_needsConfirm = false; m_moveReady = false; updateHUD();
 }
 
 void GameScreen::handleMove(int from, int to)
@@ -457,6 +532,9 @@ void GameScreen::onDemoStep()
 {
     if (!m_solver->hasNext()) {
         m_demoRunning = false; m_demoTimer->stop(); m_btnDemo->setText("自动演示");
+        m_tower->setEnabled(true);
+        m_tower->setAttribute(Qt::WA_TransparentForMouseEvents, false);
+        m_lblStatus->setStyleSheet("color: #06D6A0;");
         m_lblStatus->setText("演示完成"); return;
     }
     auto move = m_solver->next();

@@ -77,6 +77,7 @@ private:
 
     // Timer
     QTimer *m_gameTimer;
+    QTimer *m_demoStartTimer;
     int m_elapsedMs = 0;
 
     // Demo state
