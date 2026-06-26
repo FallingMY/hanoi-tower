@@ -5,6 +5,6 @@
         <file>fonts/ark-pixel-12px-proportional-latin.ttf</file>
         <file>shaders/background.vert</file>
         <file>shaders/background.frag</file>
-        <file>logo.png</file>
+        <file>logo-blue.png</file>
     </qresource>
 </RCC>

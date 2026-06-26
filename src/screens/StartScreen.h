@@ -3,7 +3,11 @@
 
 #include <QWidget>
 #include <QLabel>
-#include "widgets/AnimatedButton.h"
+#include <QPushButton>
+#include <QPropertyAnimation>
+#include <QEvent>
+
+#include <QMap>
 
 class StartScreen : public QWidget
 {
@@ -20,11 +24,18 @@ signals:
     void leaderboardClicked();
     void settingsClicked();
 
+protected:
+    bool eventFilter(QObject *obj, QEvent *event) override;
+
 private:
     QLabel *m_logo;
-    AnimatedButton *m_btnStart;
-    AnimatedButton *m_btnLeaderboard;
-    AnimatedButton *m_btnSettings;
+    QPushButton *m_btnStart;
+    QPushButton *m_btnLeaderboard;
+    QPushButton *m_btnSettings;
+    QMap<QPushButton*, int> m_originalY;
+
+    void setupTextButton(QPushButton *btn, const QString &text);
+    void animateFloatUp(QPushButton *btn, bool up);
 };
 
 #endif // STARTSCREEN_H

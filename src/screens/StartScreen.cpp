@@ -6,6 +6,57 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QPixmap>
+#include <QGraphicsDropShadowEffect>
+#include <QEnterEvent>
+#include <QEvent>
+
+// Text-button style: no border/background, just text + drop shadow
+static const char *kTextBtnStyle = R"(
+    QPushButton {
+        color: #FFFFFF;
+        background: transparent;
+        border: none;
+        font-size: 16px;
+        padding: 8px 16px;
+        min-width: 160px;
+    }
+    QPushButton:hover {
+        color: #3A86FF;
+    }
+)";
+
+void StartScreen::setupTextButton(QPushButton *btn, const QString &text)
+{
+    btn->setText(text);
+    btn->setStyleSheet(kTextBtnStyle);
+
+    // Blue dark shadow beneath text
+    auto *shadow = new QGraphicsDropShadowEffect(btn);
+    shadow->setBlurRadius(6);
+    shadow->setOffset(2, 3);
+    shadow->setColor(QColor(0, 40, 100, 180));  // deep blue shadow
+    btn->setGraphicsEffect(shadow);
+
+    btn->setCursor(Qt::PointingHandCursor);
+    btn->setMinimumHeight(50);
+
+    // Hover float-up via event install
+    btn->installEventFilter(this);
+}
+
+void StartScreen::animateFloatUp(QPushButton *btn, bool up)
+{
+    // Store original Y on first call
+    if (!m_originalY.contains(btn))
+        m_originalY[btn] = btn->y();
+
+    int targetY = up ? m_originalY[btn] - 6 : m_originalY[btn];
+    auto *anim = new QPropertyAnimation(btn, "pos");
+    anim->setDuration(150);
+    anim->setEndValue(QPoint(btn->x(), targetY));
+    anim->setEasingCurve(QEasingCurve::OutCubic);
+    anim->start(QAbstractAnimation::DeleteWhenStopped);
+}
 
 StartScreen::StartScreen(QWidget *parent)
     : QWidget(parent)
@@ -16,52 +67,27 @@ StartScreen::StartScreen(QWidget *parent)
     auto *mainLayout = new QHBoxLayout(this);
     mainLayout->setContentsMargins(60, 40, 60, 40);
 
-    // Left: Logo PNG
+    // Left: Logo — 150% size (420 wide at 280*1.5, capped at 480)
     m_logo = new QLabel(this);
-    QPixmap logoPixmap(":/logo.png");
-    QPixmap scaled = logoPixmap.scaled(280, 360, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    QPixmap logoPixmap(":/logo-blue.png");
+    QPixmap scaled = logoPixmap.scaled(420, 540, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     m_logo->setPixmap(scaled);
     m_logo->setAlignment(Qt::AlignCenter);
-    m_logo->setMinimumWidth(300);
+    m_logo->setMinimumWidth(420);
+    m_logo->setStyleSheet("background: transparent;");
 
-    // Right: Buttons
+    // Right: Text-based menu items
     auto *rightLayout = new QVBoxLayout();
-    rightLayout->setSpacing(16);
+    rightLayout->setSpacing(8);
     rightLayout->setAlignment(Qt::AlignCenter);
 
-    m_btnStart = new AnimatedButton("开始游戏", this);
-    m_btnStart->setStyleSheet(
-        "AnimatedButton {"
-        "  background-color: #3A86FF; color: #FFFFFF;"
-        "  border: 2px solid #FFFFFF;"
-        "  border-top-color: #FFFFFF; border-left-color: #FFFFFF;"
-        "  border-bottom-color: #000000; border-right-color: #000000;"
-        "  padding: 10px 24px; min-height: 44px;"
-        "}"
-        "AnimatedButton:hover { background-color: #2A6FD9;"
-        "  border-top-color: #3A86FF; border-left-color: #3A86FF; }"
-        "AnimatedButton:pressed { background-color: #1A4FA0;"
-        "  border-top-color: #000000; border-left-color: #000000;"
-        "  border-bottom-color: #FFFFFF; border-right-color: #FFFFFF; }"
-    );
+    m_btnStart = new QPushButton(this);
+    m_btnLeaderboard = new QPushButton(this);
+    m_btnSettings = new QPushButton(this);
 
-    m_btnLeaderboard = new AnimatedButton("排行榜", this);
-    m_btnLeaderboard->setStyleSheet(
-        "AnimatedButton {"
-        "  background-color: #24242C; color: #FFFFFF;"
-        "  border: 2px solid #FFFFFF;"
-        "  border-top-color: #FFFFFF; border-left-color: #FFFFFF;"
-        "  border-bottom-color: #000000; border-right-color: #000000;"
-        "  padding: 10px 24px; min-height: 44px;"
-        "}"
-        "AnimatedButton:hover { background-color: #3A86FF; }"
-        "AnimatedButton:pressed { background-color: #1A4FA0;"
-        "  border-top-color: #000000; border-left-color: #000000;"
-        "  border-bottom-color: #FFFFFF; border-right-color: #FFFFFF; }"
-    );
-
-    m_btnSettings = new AnimatedButton("设置", this);
-    m_btnSettings->setStyleSheet(m_btnLeaderboard->styleSheet());
+    setupTextButton(m_btnStart, "开始游戏");
+    setupTextButton(m_btnLeaderboard, "排行榜");
+    setupTextButton(m_btnSettings, "设置");
 
     rightLayout->addStretch();
     rightLayout->addWidget(m_btnStart);
@@ -70,12 +96,25 @@ StartScreen::StartScreen(QWidget *parent)
     rightLayout->addStretch();
 
     mainLayout->addWidget(m_logo);
-    mainLayout->addStretch();
+    mainLayout->addStretch(1);
     mainLayout->addLayout(rightLayout);
 
     connect(m_btnStart, &QPushButton::clicked, this, &StartScreen::startGameClicked);
     connect(m_btnLeaderboard, &QPushButton::clicked, this, &StartScreen::leaderboardClicked);
     connect(m_btnSettings, &QPushButton::clicked, this, &StartScreen::settingsClicked);
+}
+
+bool StartScreen::eventFilter(QObject *obj, QEvent *event)
+{
+    auto *btn = qobject_cast<QPushButton*>(obj);
+    if (!btn) return QWidget::eventFilter(obj, event);
+
+    if (event->type() == QEvent::Enter) {
+        animateFloatUp(btn, true);
+    } else if (event->type() == QEvent::Leave) {
+        animateFloatUp(btn, false);
+    }
+    return QWidget::eventFilter(obj, event);
 }
 
 void StartScreen::animateIn() {}
