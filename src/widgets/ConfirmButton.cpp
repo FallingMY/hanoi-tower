@@ -1,7 +1,6 @@
 #include "ConfirmButton.h"
 
-#include <QFont>
-#include <QFontDatabase>
+#include <QTimer>
 
 ConfirmButton::ConfirmButton(const QString &label, QWidget *parent)
     : QPushButton(label, parent)
@@ -12,25 +11,14 @@ ConfirmButton::ConfirmButton(const QString &label, QWidget *parent)
     m_resetTimer->setInterval(3000);
     connect(m_resetTimer, &QTimer::timeout, this, &ConfirmButton::reset);
 
-    QFont font("Ark Pixel 12px Prop zh_cn");
-    font.setPixelSize(12);
-    font.setStyleStrategy(QFont::NoAntialias);
-    setFont(font);
-
     setMinimumHeight(40);
     setMinimumWidth(160);
     setCursor(Qt::PointingHandCursor);
+
     setStyleSheet(
-        "ConfirmButton {"
-        "  background-color: #0f3460;"
-        "  color: #ffffff;"
-        "  border: 2px solid #e94560;"
-        "  border-radius: 0px;"
-        "  padding: 8px 16px;"
-        "}"
-        "ConfirmButton:hover {"
-        "  background-color: #16213e;"
-        "}"
+        "QPushButton { background-color: #24242C; color: #FFFFFF; "
+        "  border: 2px solid #FFFFFF; }"
+        "QPushButton:hover { background-color: #3A86FF; }"
     );
 
     connect(this, &QPushButton::clicked, this, &ConfirmButton::onClicked);
@@ -41,16 +29,9 @@ void ConfirmButton::reset()
     m_awaitingConfirm = false;
     setText(m_label);
     setStyleSheet(
-        "ConfirmButton {"
-        "  background-color: #0f3460;"
-        "  color: #ffffff;"
-        "  border: 2px solid #e94560;"
-        "  border-radius: 0px;"
-        "  padding: 8px 16px;"
-        "}"
-        "ConfirmButton:hover {"
-        "  background-color: #16213e;"
-        "}"
+        "QPushButton { background-color: #24242C; color: #FFFFFF; "
+        "  border: 2px solid #FFFFFF; }"
+        "QPushButton:hover { background-color: #3A86FF; }"
     );
 }
 
@@ -61,16 +42,9 @@ void ConfirmButton::onClicked()
         setText("确认?");
         m_resetTimer->start();
         setStyleSheet(
-            "ConfirmButton {"
-            "  background-color: #e94560;"
-            "  color: #ffffff;"
-            "  border: 2px solid #ffffff;"
-            "  border-radius: 0px;"
-            "  padding: 8px 16px;"
-            "}"
-            "ConfirmButton:hover {"
-            "  background-color: #ff6b7a;"
-            "}"
+            "QPushButton { background-color: #D90429; color: #FFFFFF; "
+            "  border: 2px solid #FFFFFF; }"
+            "QPushButton:hover { background-color: #E63946; }"
         );
     } else {
         m_resetTimer->stop();

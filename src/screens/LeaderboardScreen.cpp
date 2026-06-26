@@ -4,21 +4,13 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QFont>
-#include <QFontDatabase>
 
 LeaderboardScreen::LeaderboardScreen(LeaderboardDAO *dao, QWidget *parent)
     : QWidget(parent)
     , m_dao(dao)
 {
     setAttribute(Qt::WA_StyledBackground);
-    setStyleSheet("background: rgba(0,0,0,0.5);");
-    QFont font("Ark Pixel 12px Prop zh_cn");
-    font.setPixelSize(12);
-    font.setStyleStrategy(QFont::NoAntialias);
-
-    QFont titleFont("Ark Pixel 12px Prop zh_cn");
-    titleFont.setPixelSize(18);
+    setStyleSheet("background: rgba(18,18,20,0.85);");
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(20, 10, 20, 10);
@@ -27,15 +19,14 @@ LeaderboardScreen::LeaderboardScreen(LeaderboardDAO *dao, QWidget *parent)
     // Top bar
     auto *topBar = new QHBoxLayout();
     m_btnBack = new QPushButton("← 返回", this);
-    m_btnBack->setFont(font);
     m_btnBack->setStyleSheet(
-        "QPushButton { color: #ffffff; background: transparent; border: 1px solid #e94560; padding: 4px 12px; }"
-        "QPushButton:hover { background: #e94560; }"
+        "QPushButton { background: transparent; color: #FFFFFF; "
+        "  border: 2px solid #3A86FF; padding: 4px 12px; }"
+        "QPushButton:hover { background: #3A86FF; }"
     );
 
     auto *title = new QLabel("排行榜", this);
-    title->setFont(titleFont);
-    title->setStyleSheet("color: #e94560;");
+    title->setStyleSheet("color: #FFB703; font-size: 18px;");
 
     topBar->addWidget(m_btnBack);
     topBar->addStretch();
@@ -50,14 +41,13 @@ LeaderboardScreen::LeaderboardScreen(LeaderboardDAO *dao, QWidget *parent)
     m_btnFree = new QPushButton("自由模式", this);
     m_btnChallenge = new QPushButton("挑战模式", this);
     for (auto *btn : {m_btnFree, m_btnChallenge}) {
-        btn->setFont(font);
         btn->setCheckable(true);
         btn->setFixedHeight(35);
         btn->setFixedWidth(120);
         btn->setStyleSheet(
-            "QPushButton { color: #a0a0b0; background: #0f3460; border: 1px solid #0f3460; }"
-            "QPushButton:checked { color: #ffffff; background: #16213e; border-color: #16c79a; }"
-            "QPushButton:hover { background: #16213e; }"
+            "QPushButton { color: #8D99AE; background: #121214; border: 2px solid #24242C; }"
+            "QPushButton:checked { color: #FFFFFF; background: #3A86FF; border-color: #FFFFFF; }"
+            "QPushButton:hover { color: #FFFFFF; background: #2A6FD9; }"
         );
     }
     m_btnFree->setChecked(true);
@@ -70,26 +60,19 @@ LeaderboardScreen::LeaderboardScreen(LeaderboardDAO *dao, QWidget *parent)
 
     // Table
     m_table = new QTableWidget(this);
-    m_table->setFont(font);
-    m_table->setStyleSheet(
-        "QTableWidget { background: #1a1a2e; color: #ffffff; border: 1px solid #0f3460; gridline-color: #0f3460; }"
-        "QTableWidget::item { padding: 4px 8px; }"
-        "QHeaderView::section { background: #0f3460; color: #ffffff; border: 1px solid #16213e; padding: 4px; }"
-    );
+    m_table->setShowGrid(true);
     m_table->setColumnCount(5);
     m_table->setHorizontalHeaderLabels({"#", "盘数", "步数", "时间", "得分"});
     m_table->horizontalHeader()->setStretchLastSection(true);
     m_table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     m_table->verticalHeader()->hide();
-    m_table->setShowGrid(true);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionMode(QAbstractItemView::NoSelection);
     layout->addWidget(m_table, 1);
 
-    // Empty label
+    // Empty state
     m_emptyLabel = new QLabel("暂无记录", this);
-    m_emptyLabel->setFont(font);
-    m_emptyLabel->setStyleSheet("color: #555555;");
+    m_emptyLabel->setStyleSheet("color: #8D99AE; font-size: 14px;");
     m_emptyLabel->setAlignment(Qt::AlignCenter);
     m_emptyLabel->hide();
     layout->addWidget(m_emptyLabel);
@@ -110,31 +93,21 @@ LeaderboardScreen::LeaderboardScreen(LeaderboardDAO *dao, QWidget *parent)
     });
 }
 
-void LeaderboardScreen::refresh()
-{
-    populateTable(m_currentMode);
-}
+void LeaderboardScreen::refresh() { populateTable(m_currentMode); }
 
 void LeaderboardScreen::populateTable(const QString &mode)
 {
     auto entries = m_dao->getTop(50, mode);
-
     if (entries.isEmpty()) {
-        m_table->hide();
-        m_emptyLabel->show();
-        return;
+        m_table->hide(); m_emptyLabel->show(); return;
     }
-
-    m_emptyLabel->hide();
-    m_table->show();
+    m_emptyLabel->hide(); m_table->show();
     m_table->setRowCount(entries.size());
-
     for (int i = 0; i < entries.size(); ++i) {
         const auto &e = entries[i];
         int mins = e.timeMs / 60000;
         int secs = (e.timeMs / 1000) % 60;
         QString timeStr = QString("%1:%2").arg(mins, 2, 10, QChar('0')).arg(secs, 2, 10, QChar('0'));
-
         m_table->setItem(i, 0, new QTableWidgetItem(QString::number(i + 1)));
         m_table->setItem(i, 1, new QTableWidgetItem(QString::number(e.disks)));
         m_table->setItem(i, 2, new QTableWidgetItem(QString("%1/%2").arg(e.moves).arg(e.optimal)));

@@ -8,14 +8,15 @@
 #include <QtMath>
 #include <algorithm>
 
+// Disk palette — using UI color guide: primary blue, secondary red, accent gold
 const QColor TowerWidget::kDiskPalette[7] = {
-    QColor("#e94560"),  // red
-    QColor("#e97c45"),  // orange
-    QColor("#e9b845"),  // yellow
-    QColor("#9ae945"),  // green
-    QColor("#45e9b8"),  // teal
-    QColor("#457be9"),  // blue
-    QColor("#b845e9"),  // purple
+    QColor("#E63946"),  // secondary brick red
+    QColor("#FFB703"),  // accent gold
+    QColor("#3A86FF"),  // primary blue
+    QColor("#06D6A0"),  // success green
+    QColor("#D90429"),  // error red
+    QColor("#8D99AE"),  // muted gray
+    QColor("#3A86FF"),  // primary blue (repeat)
 };
 
 TowerWidget::TowerWidget(QWidget *parent)
@@ -193,7 +194,7 @@ void TowerWidget::drawPeg(QPainter &p, const PegVisual &pv)
     double w = width();
     double pegW = w * kPegWidth;
 
-    p.setPen(QPen(QColor("#c0b8a0"), pegW, Qt::SolidLine, Qt::RoundCap));
+    p.setPen(QPen(QColor("#FFFFFF"), pegW, Qt::SolidLine, Qt::RoundCap));
     p.drawLine(QLineF(pv.topCenter, pv.baseCenter));
 }
 
@@ -277,8 +278,8 @@ void TowerWidget::drawBase(QPainter &p)
     QRectF baseRect(w * 0.10, baseY, w * 0.80, baseH);
     m_baseRect = baseRect;
 
-    p.setPen(QPen(QColor("#c0b8a0"), 1));
-    p.setBrush(QColor("#8B7355"));
+    p.setPen(QPen(QColor("#FFFFFF"), 1));
+    p.setBrush(QColor("#24242C"));
     p.drawRect(baseRect);
 }
 
