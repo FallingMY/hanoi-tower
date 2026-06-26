@@ -10,6 +10,7 @@ class TowerWidget : public QWidget
 {
     Q_OBJECT
     Q_PROPERTY(double animProgress READ animProgress WRITE setAnimProgress)
+    Q_PROPERTY(double arrowScale READ arrowScale WRITE setArrowScale)
 
 public:
     explicit TowerWidget(QWidget *parent = nullptr);
@@ -33,6 +34,9 @@ public:
 
     double animProgress() const { return m_animProgress; }
     void setAnimProgress(double p);
+
+    double arrowScale() const { return m_arrowScale; }
+    void setArrowScale(double s);
 
 signals:
     void pegClicked(int pegIndex);
@@ -73,6 +77,7 @@ private:
     bool m_arrowValid = true;
 
     double m_animProgress = 0.0;
+    double m_arrowScale = 1.0;
     std::array<QPointF, 3> m_pegBases;
     QRectF m_baseRect;
 

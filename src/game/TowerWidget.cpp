@@ -134,18 +134,38 @@ void TowerWidget::showArrow(int from, int to, bool valid)
     m_showArrow = true;
     m_arrowValid = valid;
     m_targetPeg = to;
+
+    // Ensure we have valid peg positions before animating
+    if (m_pegBases[0].isNull())
+        return;
+
+    // Animate arrow scale: 50% → 100% with overshoot curve
+    auto *anim = new QPropertyAnimation(this, "arrowScale");
+    anim->setDuration(250);
+    anim->setStartValue(0.5);
+    anim->setEndValue(1.0);
+    anim->setEasingCurve(QEasingCurve::OutCubic);
+    anim->start(QAbstractAnimation::DeleteWhenStopped);
+
     update();
 }
 
 void TowerWidget::hideArrow()
 {
     m_showArrow = false;
+    m_arrowScale = 1.0;
     update();
 }
 
 void TowerWidget::setAnimProgress(double p)
 {
     m_animProgress = p;
+    update();
+}
+
+void TowerWidget::setArrowScale(double s)
+{
+    m_arrowScale = s;
     update();
 }
 
@@ -259,6 +279,10 @@ void TowerWidget::drawArrow(QPainter &p)
     if (m_selectedPeg < 0 || m_targetPeg < 0)
         return;
 
+    // Don't show arrow if target is the same as source
+    if (m_selectedPeg == m_targetPeg)
+        return;
+
     double w = width();
     double h = height();
     double baseY = h * (1.0 - kBaseHeight);
@@ -268,6 +292,12 @@ void TowerWidget::drawArrow(QPainter &p)
     QPointF to(m_pegBases[m_targetPeg].x(), topY - 5);
 
     QColor arrowColor = m_arrowValid ? QColor("#16c79a") : QColor("#e94560");
+
+    // Apply scale anchored at 'from' point
+    p.save();
+    p.translate(from);
+    p.scale(m_arrowScale, m_arrowScale);
+    p.translate(-from);
 
     QPainterPath path;
     path.moveTo(from);
@@ -294,6 +324,8 @@ void TowerWidget::drawArrow(QPainter &p)
     arrowHead << arrowTip << arrowLeft << arrowRight;
     p.setBrush(arrowColor);
     p.drawPolygon(arrowHead);
+
+    p.restore();
 }
 
 void TowerWidget::drawBase(QPainter &p)

@@ -99,13 +99,14 @@ GameScreen::GameScreen(QWidget *parent)
 
     m_btnReset = new QPushButton("重置", this);
     m_btnReset->setStyleSheet(kTextBtnSecondary);
+    // Demo button: hidden from user, used internally by demo auto-start
     m_btnDemo = new QPushButton("自动演示", this);
     m_btnDemo->setStyleSheet(kTextBtnSecondary);
+    m_btnDemo->hide();
 
     bottomLayout->addWidget(m_lblStatus);
     bottomLayout->addStretch();
     bottomLayout->addWidget(m_btnReset);
-    bottomLayout->addWidget(m_btnDemo);
 
     mainLayout->addWidget(topBar);
     mainLayout->addWidget(m_tower, 1);
@@ -258,7 +259,8 @@ GameScreen::GameScreen(QWidget *parent)
                 m_tower->showArrow(sel, peg, true);
             else
                 m_tower->showArrow(sel, peg, false);
-        } else if (peg < 0) {
+        } else {
+            // Hovering same peg or outside → hide arrow
             m_tower->hideArrow();
         }
     });
