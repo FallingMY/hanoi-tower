@@ -30,9 +30,8 @@ SettingsScreen::SettingsScreen(QWidget *parent)
     auto *topBar = new QHBoxLayout();
     auto *btnBack = new QPushButton("← 返回", this);
     btnBack->setStyleSheet(
-        "QPushButton { background: transparent; color: #FFFFFF; "
-        "  border: 2px solid #3A86FF; padding: 4px 12px; }"
-        "QPushButton:hover { background: #3A86FF; }"
+        "QPushButton { color: #FFFFFF; background: transparent; border: none; }"
+        "QPushButton:hover { color: #3A86FF; }"
     );
     auto *title = new QLabel("设置", this);
     title->setStyleSheet("color: #FFB703; font-size: 18px;");

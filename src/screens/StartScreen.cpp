@@ -16,9 +16,9 @@ static const char *kTextBtnStyle = R"(
         color: #FFFFFF;
         background: transparent;
         border: none;
-        font-size: 16px;
-        padding: 8px 16px;
-        min-width: 160px;
+        font-size: 20px;
+        padding: 10px 20px;
+        min-width: 180px;
     }
     QPushButton:hover {
         color: #3A86FF;
@@ -67,13 +67,13 @@ StartScreen::StartScreen(QWidget *parent)
     auto *mainLayout = new QHBoxLayout(this);
     mainLayout->setContentsMargins(60, 40, 60, 40);
 
-    // Left: Logo — 150% size (420 wide at 280*1.5, capped at 480)
+    // Left: Logo — 420px × 120% = 504px wide
     m_logo = new QLabel(this);
     QPixmap logoPixmap(":/logo-blue.png");
-    QPixmap scaled = logoPixmap.scaled(420, 540, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    QPixmap scaled = logoPixmap.scaled(504, 648, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     m_logo->setPixmap(scaled);
     m_logo->setAlignment(Qt::AlignCenter);
-    m_logo->setMinimumWidth(420);
+    m_logo->setMinimumWidth(504);
     m_logo->setStyleSheet("background: transparent;");
 
     // Right: Text-based menu items

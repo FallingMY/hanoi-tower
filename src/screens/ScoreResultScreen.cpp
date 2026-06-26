@@ -11,58 +11,44 @@ ScoreResultScreen::ScoreResultScreen(QWidget *parent)
     : QWidget(parent)
 {
     setAttribute(Qt::WA_StyledBackground);
-    setStyleSheet("background: rgba(18,18,20,0.85);");
+    setStyleSheet("background: rgba(18,18,20,0.80);");
     auto *layout = new QVBoxLayout(this);
     layout->setAlignment(Qt::AlignCenter);
 
-    m_panel = new QWidget(this);
-    m_panel->setFixedSize(340, 320);
-    m_panel->setAttribute(Qt::WA_StyledBackground);
-    m_panel->setStyleSheet("background: #24242C; border: 2px solid #3A86FF;");
-
-    auto *panelLayout = new QVBoxLayout(m_panel);
-    panelLayout->setSpacing(12);
-    panelLayout->setContentsMargins(20, 20, 20, 20);
-    panelLayout->setAlignment(Qt::AlignCenter);
-
-    // Title
+    // No container panel — text floats directly on semi-transparent overlay
     m_title = new QLabel("恭喜通关！", this);
-    m_title->setStyleSheet("color: #06D6A0; font-size: 18px;");
+    m_title->setStyleSheet("color: #06D6A0; font-size: 22px; background: transparent;");
     m_title->setAlignment(Qt::AlignCenter);
 
-    // Score
     m_score = new QLabel("得分: 0", this);
-    m_score->setStyleSheet("color: #FFB703; font-size: 18px;");
+    m_score->setStyleSheet("color: #FFB703; font-size: 22px; background: transparent;");
     m_score->setAlignment(Qt::AlignCenter);
 
-    // Details
     m_details = new QLabel("", this);
-    m_details->setStyleSheet("color: #8D99AE;");
+    m_details->setStyleSheet("color: #8D99AE; background: transparent;");
     m_details->setAlignment(Qt::AlignCenter);
 
-    // Buttons
     m_btnRetry = new QPushButton("再来一次", this);
     m_btnRetry->setStyleSheet(
-        "QPushButton { background-color: #3A86FF; color: #FFFFFF; "
-        "  border: 2px solid #FFFFFF; padding: 8px; min-height: 40px; }"
-        "QPushButton:hover { background-color: #2A6FD9; }"
-        "QPushButton:pressed { background-color: #1A4FA0; }"
+        "QPushButton { color: #FFFFFF; background: transparent; border: none; font-size: 16px; }"
+        "QPushButton:hover { color: #3A86FF; }"
     );
     m_btnBack = new QPushButton("返回标题", this);
     m_btnBack->setStyleSheet(
-        "QPushButton { background-color: #24242C; color: #FFFFFF; "
-        "  border: 2px solid #FFFFFF; padding: 8px; min-height: 40px; }"
-        "QPushButton:hover { background-color: #E63946; }"
+        "QPushButton { color: #8D99AE; background: transparent; border: none; }"
+        "QPushButton:hover { color: #3A86FF; }"
     );
 
-    panelLayout->addWidget(m_title);
-    panelLayout->addWidget(m_score);
-    panelLayout->addWidget(m_details);
-    panelLayout->addSpacing(10);
-    panelLayout->addWidget(m_btnRetry);
-    panelLayout->addWidget(m_btnBack);
-
-    layout->addWidget(m_panel, 0, Qt::AlignCenter);
+    layout->addStretch(2);
+    layout->addWidget(m_title, 0, Qt::AlignCenter);
+    layout->addSpacing(8);
+    layout->addWidget(m_score, 0, Qt::AlignCenter);
+    layout->addSpacing(12);
+    layout->addWidget(m_details, 0, Qt::AlignCenter);
+    layout->addSpacing(24);
+    layout->addWidget(m_btnRetry, 0, Qt::AlignCenter);
+    layout->addWidget(m_btnBack, 0, Qt::AlignCenter);
+    layout->addStretch(3);
 
     connect(m_btnRetry, &QPushButton::clicked, this, &ScoreResultScreen::retryClicked);
     connect(m_btnBack, &QPushButton::clicked, this, &ScoreResultScreen::backToStartClicked);
@@ -74,10 +60,10 @@ void ScoreResultScreen::showResult(int score, int disks, int moves, int optimal,
     hide();
     if (won) {
         m_title->setText("恭喜通关！");
-        m_title->setStyleSheet("color: #06D6A0; font-size: 18px;");
+        m_title->setStyleSheet("color: #06D6A0; font-size: 22px; background: transparent;");
     } else {
         m_title->setText("挑战失败");
-        m_title->setStyleSheet("color: #D90429; font-size: 18px;");
+        m_title->setStyleSheet("color: #D90429; font-size: 22px; background: transparent;");
     }
 
     int mins = timeMs / 60000;

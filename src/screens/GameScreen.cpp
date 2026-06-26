@@ -7,25 +7,34 @@
 #include <QHBoxLayout>
 #include <QFont>
 #include <QFontDatabase>
-#include <QGraphicsOpacityEffect>
+#include <QGraphicsDropShadowEffect>
 #include <QPropertyAnimation>
 #include <QRandomGenerator>
 
-// Shared pixel-button style with 1px highlight/shadow rule
-static const char *kPixelBtn = R"(
+// Text-style button: no border/background, like StartScreen menu
+static const char *kTextBtn = R"(
     QPushButton {
-        color: #FFFFFF; background-color: #24242C;
-        border: 2px solid #FFFFFF;
-        border-top-color: #FFFFFF; border-left-color: #FFFFFF;
-        border-bottom-color: #000000; border-right-color: #000000;
-        padding: 4px 12px;
+        color: #FFFFFF; background: transparent; border: none; padding: 4px 12px;
     }
-    QPushButton:hover { background-color: #3A86FF; }
-    QPushButton:pressed {
-        background-color: #1A4FA0;
-        border-top-color: #000000; border-left-color: #000000;
-        border-bottom-color: #FFFFFF; border-right-color: #FFFFFF;
+    QPushButton:hover { color: #3A86FF; }
+)";
+
+// Text button for bottom actions (reset/demo)
+static const char *kTextBtnSecondary = R"(
+    QPushButton {
+        color: #8D99AE; background: transparent; border: none; padding: 4px 12px;
     }
+    QPushButton:hover { color: #3A86FF; }
+)";
+
+// Mode select option — text-only, like menu
+static const char *kModeOpt = R"(
+    QPushButton {
+        color: #8D99AE; background: transparent; border: none; font-size: 16px;
+        padding: 8px 16px;
+    }
+    QPushButton:checked { color: #3A86FF; }
+    QPushButton:hover { color: #FFFFFF; }
 )";
 
 GameScreen::GameScreen(QWidget *parent)
@@ -40,15 +49,20 @@ GameScreen::GameScreen(QWidget *parent)
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(0);
 
-    // === Top bar ===
+    // === Top bar (transparent, text-only) ===
     auto *topBar = new QWidget(this);
-    topBar->setStyleSheet("background: #24242C;");
+    topBar->setStyleSheet("background: transparent;");
     auto *topLayout = new QHBoxLayout(topBar);
-    topLayout->setContentsMargins(10, 5, 10, 5);
-    topBar->setFixedHeight(36);
+    topLayout->setContentsMargins(12, 6, 12, 6);
+    topBar->setFixedHeight(32);
 
     m_btnExit = new QPushButton("← 退出", this);
-    m_btnExit->setStyleSheet(kPixelBtn);
+    m_btnExit->setStyleSheet(kTextBtn);
+    // Add drop shadow for depth
+    auto *exitShadow = new QGraphicsDropShadowEffect(m_btnExit);
+    exitShadow->setBlurRadius(4); exitShadow->setOffset(1, 2);
+    exitShadow->setColor(QColor(0, 40, 100, 160));
+    m_btnExit->setGraphicsEffect(exitShadow);
 
     m_lblMoves = new QLabel("步数: 0", this);
     m_lblTimer = new QLabel("时间: 00:00", this);
@@ -67,25 +81,20 @@ GameScreen::GameScreen(QWidget *parent)
     // === Tower widget ===
     m_tower = new TowerWidget(this);
 
-    // === Bottom bar ===
+    // === Bottom bar (transparent, text-only) ===
     auto *bottomBar = new QWidget(this);
-    bottomBar->setStyleSheet("background: #24242C;");
+    bottomBar->setStyleSheet("background: transparent;");
     auto *bottomLayout = new QHBoxLayout(bottomBar);
-    bottomLayout->setContentsMargins(10, 5, 10, 5);
-    bottomBar->setFixedHeight(36);
+    bottomLayout->setContentsMargins(12, 4, 12, 4);
+    bottomBar->setFixedHeight(32);
 
     m_lblStatus = new QLabel("点击柱子选择盘片", this);
     m_lblStatus->setStyleSheet("color: #8D99AE;");
 
     m_btnReset = new QPushButton("重置", this);
+    m_btnReset->setStyleSheet(kTextBtnSecondary);
     m_btnDemo = new QPushButton("自动演示", this);
-    m_btnReset->setStyleSheet(kPixelBtn);
-    m_btnDemo->setStyleSheet(kPixelBtn);
-    m_btnDemo->setStyleSheet(
-        m_btnDemo->styleSheet() +
-        "QPushButton { border-color: #FFB703; }"
-        "QPushButton:hover { background-color: #FFB703; color: #121214; }"
-    );
+    m_btnDemo->setStyleSheet(kTextBtnSecondary);
 
     bottomLayout->addWidget(m_lblStatus);
     bottomLayout->addStretch();
@@ -96,102 +105,102 @@ GameScreen::GameScreen(QWidget *parent)
     mainLayout->addWidget(m_tower, 1);
     mainLayout->addWidget(bottomBar);
 
-    // === Mode Select Panel ===
+    // === Mode Select (transparent, text-only options) ===
     m_modePanel = new QWidget(this);
     m_modePanel->setAttribute(Qt::WA_StyledBackground);
-    m_modePanel->setStyleSheet("background: rgba(18,18,20,0.92);");
+    m_modePanel->setStyleSheet("background: rgba(18,18,20,0.88);");
     auto *modeLayout = new QVBoxLayout(m_modePanel);
     modeLayout->setAlignment(Qt::AlignCenter);
 
     auto *panelInner = new QWidget(this);
-    panelInner->setFixedSize(340, 420);
+    panelInner->setFixedSize(320, 380);
     panelInner->setAttribute(Qt::WA_StyledBackground);
-    panelInner->setStyleSheet("background: #24242C; border: 2px solid #3A86FF;");
+    panelInner->setStyleSheet("background: transparent;");
     auto *innerLayout = new QVBoxLayout(panelInner);
-    innerLayout->setSpacing(12);
+    innerLayout->setSpacing(8);
     innerLayout->setContentsMargins(20, 20, 20, 20);
+    innerLayout->setAlignment(Qt::AlignCenter);
 
     auto *titleLabel = new QLabel("选择模式", this);
-    titleLabel->setStyleSheet("color: #FFB703; font-size: 18px;");
+    titleLabel->setStyleSheet("color: #FFFFFF; font-size: 20px; background: transparent;");
     titleLabel->setAlignment(Qt::AlignCenter);
 
-    m_btnFree = new QPushButton("自由模式", this);
-    m_btnChallenge = new QPushButton("挑战模式", this);
-    m_btnDemoMode = new QPushButton("演示模式", this);
-
-    QString modeBtnStyle =
-        "QPushButton { background-color: #121214; color: #8D99AE; "
-        "  border: 2px solid #24242C; }"
-        "QPushButton:checked { background-color: #3A86FF; color: #FFFFFF; "
-        "  border-color: #FFFFFF; }"
-        "QPushButton:hover { background-color: #2A6FD9; color: #FFFFFF; }";
+    m_btnFree = new QPushButton("自由模式 — 自定义盘数，不限时", this);
+    m_btnChallenge = new QPushButton("挑战模式 — 系统随机盘数，限时", this);
+    m_btnDemoMode = new QPushButton("演示模式 — 自动求解演示", this);
 
     for (auto *btn : {m_btnFree, m_btnChallenge, m_btnDemoMode}) {
         btn->setCheckable(true);
-        btn->setFixedHeight(40);
-        btn->setStyleSheet(modeBtnStyle);
+        btn->setFixedHeight(48);
+        btn->setStyleSheet(kModeOpt);
+        btn->setCursor(Qt::PointingHandCursor);
     }
 
+    // Disk count row
     auto *diskRow = new QHBoxLayout();
+    diskRow->setAlignment(Qt::AlignCenter);
     auto *diskLabel = new QLabel("盘数:", this);
-    diskLabel->setStyleSheet("color: #FFFFFF;");
+    diskLabel->setStyleSheet("color: #FFFFFF; background: transparent;");
 
     m_spinDisks = new QSpinBox(this);
     m_spinDisks->setRange(3, 7);
     m_spinDisks->setValue(3);
+    m_spinDisks->setStyleSheet(
+        "QSpinBox { background: transparent; color: #FFFFFF; border: 1px solid #3A86FF; "
+        "  padding: 4px; min-width: 60px; }"
+        "QSpinBox::up-button, QSpinBox::down-button { "
+        "  background: transparent; border: none; width: 16px; }"
+    );
 
-    m_btnRandom = new QPushButton("随机", this);
+    m_btnRandom = new QPushButton("🎲 随机", this);
     m_btnRandom->setStyleSheet(
-        "QPushButton { background: #24242C; color: #FFFFFF; "
-        "  border: 2px solid #3A86FF; padding: 4px 8px; }"
-        "QPushButton:hover { background: #3A86FF; }"
+        "QPushButton { color: #8D99AE; background: transparent; border: none; }"
+        "QPushButton:hover { color: #3A86FF; }"
     );
 
     diskRow->addWidget(diskLabel);
     diskRow->addWidget(m_spinDisks);
     diskRow->addWidget(m_btnRandom);
-    diskRow->addStretch();
 
     m_btnStart = new QPushButton("开始游戏", this);
-    m_btnStart->setFixedHeight(45);
     m_btnStart->setEnabled(false);
+    m_btnStart->setFixedHeight(48);
     m_btnStart->setStyleSheet(
-        "QPushButton { background-color: #06D6A0; color: #121214; "
-        "  border: 2px solid #FFFFFF; font-size: 14px; }"
-        "QPushButton:hover { background-color: #05B88C; }"
-        "QPushButton:disabled { background-color: #24242C; color: #8D99AE; border-color: #24242C; }"
+        "QPushButton { color: #8D99AE; background: transparent; border: none; font-size: 18px; }"
+        "QPushButton:hover { color: #3A86FF; }"
+        "QPushButton:disabled { color: #24242C; }"
     );
 
     innerLayout->addWidget(titleLabel);
-    innerLayout->addSpacing(10);
+    innerLayout->addSpacing(20);
     innerLayout->addWidget(m_btnFree);
     innerLayout->addWidget(m_btnChallenge);
     innerLayout->addWidget(m_btnDemoMode);
-    innerLayout->addSpacing(10);
+    innerLayout->addSpacing(16);
     innerLayout->addLayout(diskRow);
     innerLayout->addStretch();
     innerLayout->addWidget(m_btnStart);
 
     modeLayout->addWidget(panelInner, 0, Qt::AlignCenter);
 
-    // === Pause Overlay ===
+    // === Pause Overlay (transparent, text-only) ===
     m_pauseOverlay = new QWidget(this);
     m_pauseOverlay->setAttribute(Qt::WA_StyledBackground);
-    m_pauseOverlay->setStyleSheet("background: rgba(18,18,20,0.85);");
+    m_pauseOverlay->setStyleSheet("background: rgba(18,18,20,0.80);");
     auto *pauseLayout = new QVBoxLayout(m_pauseOverlay);
     pauseLayout->setAlignment(Qt::AlignCenter);
 
     auto *pauseInner = new QWidget(this);
-    pauseInner->setFixedSize(280, 260);
+    pauseInner->setFixedSize(280, 240);
     pauseInner->setAttribute(Qt::WA_StyledBackground);
-    pauseInner->setStyleSheet("background: #24242C; border: 2px solid #3A86FF;");
+    pauseInner->setStyleSheet("background: transparent;");
     auto *pauseInnerLayout = new QVBoxLayout(pauseInner);
-    pauseInnerLayout->setSpacing(16);
+    pauseInnerLayout->setSpacing(12);
     pauseInnerLayout->setContentsMargins(20, 20, 20, 20);
     pauseInnerLayout->setAlignment(Qt::AlignCenter);
 
     auto *pauseTitle = new QLabel("暂停", this);
-    pauseTitle->setStyleSheet("color: #FFB703; font-size: 18px;");
+    pauseTitle->setStyleSheet("color: #FFFFFF; font-size: 20px; background: transparent;");
     pauseTitle->setAlignment(Qt::AlignCenter);
 
     auto *btnResume = new QPushButton("继续游戏", this);
@@ -201,13 +210,13 @@ GameScreen::GameScreen(QWidget *parent)
     for (auto *btn : {btnResume, (QPushButton*)btnRestart, (QPushButton*)btnQuit}) {
         btn->setFixedHeight(40);
         btn->setStyleSheet(
-            "QPushButton { background-color: #24242C; color: #FFFFFF; "
-            "  border: 2px solid #FFFFFF; }"
-            "QPushButton:hover { background-color: #3A86FF; }"
+            "QPushButton { color: #FFFFFF; background: transparent; border: none; }"
+            "QPushButton:hover { color: #3A86FF; }"
         );
     }
 
     pauseInnerLayout->addWidget(pauseTitle);
+    pauseInnerLayout->addSpacing(12);
     pauseInnerLayout->addWidget(btnResume);
     pauseInnerLayout->addWidget(btnRestart);
     pauseInnerLayout->addWidget(btnQuit);
@@ -219,7 +228,6 @@ GameScreen::GameScreen(QWidget *parent)
     m_gameTimer = new QTimer(this);
     m_gameTimer->setInterval(100);
     connect(m_gameTimer, &QTimer::timeout, this, &GameScreen::onTimerTick);
-
     m_demoTimer = new QTimer(this);
     connect(m_demoTimer, &QTimer::timeout, this, &GameScreen::onDemoStep);
 
@@ -231,28 +239,16 @@ GameScreen::GameScreen(QWidget *parent)
 
     // Mode select
     connect(m_btnFree, &QPushButton::clicked, this, [this]() {
-        m_btnFree->setChecked(true);
-        m_btnChallenge->setChecked(false);
-        m_btnDemoMode->setChecked(false);
-        m_spinDisks->setEnabled(true);
-        m_btnRandom->setEnabled(true);
-        m_btnStart->setEnabled(true);
+        m_btnFree->setChecked(true); m_btnChallenge->setChecked(false); m_btnDemoMode->setChecked(false);
+        m_spinDisks->setEnabled(true); m_btnRandom->setEnabled(true); m_btnStart->setEnabled(true);
     });
     connect(m_btnChallenge, &QPushButton::clicked, this, [this]() {
-        m_btnFree->setChecked(false);
-        m_btnChallenge->setChecked(true);
-        m_btnDemoMode->setChecked(false);
-        m_spinDisks->setEnabled(false);
-        m_btnRandom->setEnabled(false);
-        m_btnStart->setEnabled(true);
+        m_btnFree->setChecked(false); m_btnChallenge->setChecked(true); m_btnDemoMode->setChecked(false);
+        m_spinDisks->setEnabled(false); m_btnRandom->setEnabled(false); m_btnStart->setEnabled(true);
     });
     connect(m_btnDemoMode, &QPushButton::clicked, this, [this]() {
-        m_btnFree->setChecked(false);
-        m_btnChallenge->setChecked(false);
-        m_btnDemoMode->setChecked(true);
-        m_spinDisks->setEnabled(true);
-        m_btnRandom->setEnabled(true);
-        m_btnStart->setEnabled(true);
+        m_btnFree->setChecked(false); m_btnChallenge->setChecked(false); m_btnDemoMode->setChecked(true);
+        m_spinDisks->setEnabled(true); m_btnRandom->setEnabled(true); m_btnStart->setEnabled(true);
     });
     connect(m_btnRandom, &QPushButton::clicked, this, [this]() {
         m_spinDisks->setValue(QRandomGenerator::global()->bounded(3, 8));
@@ -260,45 +256,31 @@ GameScreen::GameScreen(QWidget *parent)
     connect(m_btnStart, &QPushButton::clicked, this, &GameScreen::onStartGame);
     connect(m_btnReset, &QPushButton::clicked, this, [this]() {
         if (m_demoRunning) m_demoRunning = false;
-        m_gameTimer->stop();
-        m_demoTimer->stop();
-        showModeSelect();
+        m_gameTimer->stop(); m_demoTimer->stop(); showModeSelect();
     });
     connect(m_btnDemo, &QPushButton::clicked, this, [this]() {
         if (m_engine->state() == HanoiEngine::State::Playing && !m_demoRunning) {
             m_solver->solve(m_engine->diskCount(), 0, 2, 1);
-            m_demoRunning = true;
-            m_btnDemo->setText("停止演示");
+            m_demoRunning = true; m_btnDemo->setText("停止演示");
             int speed = qMax(100, 600 / static_cast<int>(AnimationManager::instance().speedMultiplier()));
             m_demoTimer->start(speed);
         } else if (m_demoRunning) {
-            m_demoRunning = false;
-            m_demoTimer->stop();
-            m_btnDemo->setText("自动演示");
+            m_demoRunning = false; m_demoTimer->stop(); m_btnDemo->setText("自动演示");
         }
     });
-
-    // Pause overlay buttons
     connect(btnResume, &QPushButton::clicked, this, [this]() {
-        m_pauseOverlay->hide();
-        m_tower->setFocus();
+        m_pauseOverlay->hide(); m_tower->setFocus();
     });
     connect(btnRestart, &ConfirmButton::confirmed, this, [this]() {
-        m_pauseOverlay->hide();
-        m_btnReset->click();
+        m_pauseOverlay->hide(); m_btnReset->click();
     });
     connect(btnQuit, &ConfirmButton::confirmed, this, [this]() {
-        m_pauseOverlay->hide();
-        m_gameTimer->stop();
-        m_demoTimer->stop();
-        emit backToStart();
+        m_pauseOverlay->hide(); m_gameTimer->stop(); m_demoTimer->stop(); emit backToStart();
     });
 
     showModeSelect();
 }
 
-// ... (rest of the methods unchanged from before — only constructors styled)
-// Keep all method implementations as-is
 void GameScreen::startGame(HanoiEngine::Mode mode) { m_engine->setMode(mode); showModeSelect(); }
 void GameScreen::reset() { m_elapsedMs = 0; m_gameTimer->stop(); m_demoTimer->stop(); m_demoRunning = false; m_btnDemo->setText("自动演示"); m_tower->clearSelection(); m_needsConfirm = false; }
 void GameScreen::onPegClicked(int peg) { if (m_engine->state() != HanoiEngine::State::Playing || m_pauseOverlay->isVisible()) return; handleMove(peg, -1); }
