@@ -194,7 +194,7 @@ void TowerWidget::drawPeg(QPainter &p, const PegVisual &pv)
     double w = width();
     double pegW = w * kPegWidth;
 
-    p.setPen(QPen(QColor("#FFFFFF"), pegW, Qt::SolidLine, Qt::RoundCap));
+    p.setPen(QPen(QColor("#8D99AE"), pegW, Qt::SolidLine, Qt::RoundCap));
     p.drawLine(QLineF(pv.topCenter, pv.baseCenter));
 }
 
@@ -220,6 +220,19 @@ void TowerWidget::drawDisks(QPainter &p, const PegVisual &pv,
         QRectF diskRect(pv.baseCenter.x() - diskW / 2, y - diskH, diskW, diskH);
 
         QColor color = diskColor(diskSize, m_diskCount);
+
+        // 1px shadow at bottom for pixel-art depth
+        QRectF shadowRect(pv.baseCenter.x() - diskW / 2, y - 1, diskW, 1);
+        p.setPen(Qt::NoPen);
+        p.setBrush(color.darker(200));
+        p.drawRect(shadowRect);
+
+        // 1px highlight at top
+        QRectF highlightRect(pv.baseCenter.x() - diskW / 2, y - diskH, diskW, 1);
+        p.setBrush(QColor(255, 255, 255, 80));
+        p.drawRect(highlightRect);
+
+        // Main disk body
         p.setPen(QPen(color.darker(150), 1));
         p.setBrush(color);
         p.drawRect(diskRect);

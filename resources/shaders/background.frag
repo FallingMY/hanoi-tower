@@ -90,11 +90,11 @@ float fbm(vec2 p, int octaves) {
 vec3 palette(float t, int set) {
     vec3 c1, c2, c3, c4;
     if (set == 0) {
-        // Balatro-style: dark blue → red → yellow
-        c1 = vec3(0.102, 0.165, 0.424);  // #1a2a6c
-        c2 = vec3(0.698, 0.122, 0.122);  // #b21f1f
-        c3 = vec3(0.992, 0.733, 0.176);  // #fdbb2d
-        c4 = c3;
+        // Radial gradient inspired: base #1e3a8a, mid #3a7bd5, bright #00d2ff
+        c1 = vec3(0.118, 0.227, 0.541);  // #1e3a8a
+        c2 = vec3(0.227, 0.482, 0.835);  // #3a7bd5
+        c3 = vec3(0.000, 0.824, 1.000);  // #00d2ff
+        c4 = vec3(0.000, 0.824, 1.000);  // #00d2ff
     } else if (set == 1) {
         c1 = vec3(0.039, 0.086, 0.157);
         c2 = vec3(0.051, 0.169, 0.271);
